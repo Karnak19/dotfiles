@@ -128,7 +128,7 @@ Either way, once the wait is over, read the review and its inline comments:
 
 ```sh
 gh pr view <n> --json reviews --jq "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$(git rev-parse HEAD)\")]|last|.body"
-gh api repos/<owner>/<repo>/pulls/<n>/comments --jq '.[]|{id,path,line,body}'
+gh api --paginate repos/<owner>/<repo>/pulls/<n>/comments --jq '.[]|{id,path,line,body}'
 ```
 
 Each snippet here is self-contained: an agent may run each in its own shell, so don't lean on a function defined in another block.
