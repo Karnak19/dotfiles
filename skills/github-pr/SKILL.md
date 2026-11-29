@@ -107,7 +107,11 @@ while [ "$(date +%s)" -lt "$end" ]; do
   rc=$?   # 0 = an event, 8 = timeout; anything else = event stream unusable
   [ $rc = 0 ] || [ $rc = 8 ] || { echo "gh event listen failed ($rc): wait with the polling block below"; break; }
 done
-[ "$(reviewed)" -gt 0 ] 2>/dev/null || echo "no review on $SHA yet"
+n=$(reviewed)
+case "$n" in   # empty = gh failed: say so, don't report it as "no review"
+  ''|*[!0-9]*) echo "gh pr view failed, can't tell if $SHA was reviewed: check the token" ;;
+  0) echo "no review on $SHA yet" ;;
+esac
 ```
 
 The short per-listen timeout matters. A review that lands between the check and the attach is missed, and the timeout caps that miss at 5 min rather than the whole budget.
@@ -122,7 +126,10 @@ for _ in $(seq 1 30); do
   [ "$n" -gt 0 ] 2>/dev/null && break   # empty (gh failed) is not a review
   sleep 30
 done
-[ "$n" -gt 0 ] 2>/dev/null || echo "no review on $SHA after 15 min"
+case "$n" in   # empty = gh failed: say so, don't report it as "no review"
+  ''|*[!0-9]*) echo "gh pr view failed, can't tell if $SHA was reviewed: check the token" ;;
+  0) echo "no review on $SHA after 15 min" ;;
+esac
 ```
 
 Either way, once the wait is over, read the review and its inline comments:
