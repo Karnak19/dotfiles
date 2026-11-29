@@ -60,8 +60,10 @@ git worktree remove /tmp/pr-media
 Reference in the body:
 
 ```md
-<img src="https://raw.githubusercontent.com/<owner>/<repo>/pr-media/<branch-slug>/shot.png" width="320" />
+<img src="https://github.com/<owner>/<repo>/raw/pr-media/<branch-slug>/shot.png" width="320" />
 ```
+
+Use the `github.com/<owner>/<repo>/raw/…` form, never `raw.githubusercontent.com/…`. On a **private** repo the `raw.githubusercontent.com` URL returns 404 without a token, so every image in the PR renders broken. The `github.com/…/raw/…` URL redirects with the viewer's session, so it loads for anyone signed in with access to the repo, and it works the same on public repos. Check visibility with `gh repo view --json visibility` if in doubt; after publishing, open the PR and confirm the images actually render.
 
 `width="320"` — raw 780px-wide images at full size make the PR body unreadable.
 
