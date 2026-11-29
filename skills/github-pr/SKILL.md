@@ -103,7 +103,8 @@ end=$(( $(date +%s) + 900 ))   # 15 min of wall clock, however many unrelated re
 while [ "$(date +%s)" -lt "$end" ]; do
   [ "$(reviewed)" != 0 ] && break
   gh event listen --resource https://github.com/<owner>/<repo>/pull/<n> \
-    --event com.github.pull_request.review.submitted.v1 --timeout 5m >/dev/null
+    --event com.github.pull_request.review.submitted.v1 --timeout 5m >/dev/null \
+    || [ $? = 8 ] || sleep 5   # 8 = timeout; any other failure: don't spin
 done
 [ "$(reviewed)" = 0 ] && echo "no review on $SHA after 15 min"
 ```
@@ -126,7 +127,7 @@ done
 Either way, once the wait is over, read the review and its inline comments:
 
 ```sh
-gh pr view <n> --json reviews --jq '.reviews[-1].body'
+gh pr view <n> --json reviews --jq "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$(git rev-parse HEAD)\")]|last|.body"
 gh api repos/<owner>/<repo>/pulls/<n>/comments --jq '.[]|{id,path,line,body}'
 ```
 
