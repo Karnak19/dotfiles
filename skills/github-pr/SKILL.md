@@ -101,12 +101,13 @@ reviewed() { gh pr view <n> --json reviews --jq \
   "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$SHA\")]|length"; }
 end=$(( $(date +%s) + 900 ))   # 15 min of wall clock, however many unrelated reviews fire
 while [ "$(date +%s)" -lt "$end" ]; do
-  [ "$(reviewed)" != 0 ] && break
+  [ "$(reviewed)" -gt 0 ] 2>/dev/null && break   # empty (gh failed) is not a review
   gh event listen --resource https://github.com/<owner>/<repo>/pull/<n> \
-    --event com.github.pull_request.review.submitted.v1 --timeout 5m >/dev/null \
-    || [ $? = 8 ] || sleep 5   # 8 = timeout; any other failure: don't spin
+    --event com.github.pull_request.review.submitted.v1 --timeout 5m >/dev/null
+  rc=$?   # 0 = an event, 8 = timeout; anything else = event stream unusable
+  [ $rc = 0 ] || [ $rc = 8 ] || { echo "gh event listen failed ($rc): wait with the polling block below"; break; }
 done
-[ "$(reviewed)" = 0 ] && echo "no review on $SHA after 15 min"
+[ "$(reviewed)" -gt 0 ] 2>/dev/null || echo "no review on $SHA yet"
 ```
 
 The short per-listen timeout matters. A review that lands between the check and the attach is missed, and the timeout caps that miss at 5 min rather than the whole budget.
@@ -118,10 +119,10 @@ SHA=$(git rev-parse HEAD)
 for _ in $(seq 1 30); do
   n=$(gh pr view <n> --json reviews --jq \
     "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$SHA\")]|length")
-  [ "$n" != 0 ] && break
+  [ "$n" -gt 0 ] 2>/dev/null && break   # empty (gh failed) is not a review
   sleep 30
 done
-[ "$n" = 0 ] && echo "no review on $SHA after 15 min"
+[ "$n" -gt 0 ] 2>/dev/null || echo "no review on $SHA after 15 min"
 ```
 
 Either way, once the wait is over, read the review and its inline comments:
