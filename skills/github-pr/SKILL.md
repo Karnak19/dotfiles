@@ -79,20 +79,33 @@ Say plainly which acceptance criteria you could **not** verify, and why. "Could 
 
 If the project has a review bot (fitcrew: `fouine-review`), it reviews automatically on push. When there are no CI checks, the bot is the gate. It re-reviews the same SHA if nothing was pushed, and it says so, so **key on the head SHA, not on review count**.
 
-Wait for it — run the wait in the background if a foreground `sleep` is blocked, 30 attempts of 30s, then give up and tell the author rather than hanging:
+Wait for it, in the background if a foreground wait is blocked. Give up after about 15 min and tell the author instead of hanging.
+
+**gh ≥ 2.105 on github.com: wait on events, don't poll.** `gh event listen` blocks until GitHub pushes a submitted review. It exits 0 after one event and 8 on `--timeout`. It doesn't replay events from before it attached, and any review fires it, including a human's or one on an older SHA. So **the event only means "look again"**. The state check is what decides:
 
 ```sh
 SHA=$(git rev-parse HEAD)
-for _ in $(seq 1 30); do
-  n=$(gh pr view <n> --json reviews --jq \
-    "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$SHA\")]|length")
-  [ "$n" != 0 ] && break
-  sleep 30
+reviewed() { gh pr view <n> --json reviews --jq \
+  "[.reviews[]|select(.author.login==\"<review-bot>\" and .commit.oid==\"$SHA\")]|length"; }
+for _ in 1 2 3; do
+  [ "$(reviewed)" != 0 ] && break
+  gh event listen --resource https://github.com/<owner>/<repo>/pull/<n> \
+    --event com.github.pull_request.review.submitted.v1 --timeout 5m >/dev/null
 done
-[ "$n" = 0 ] && echo "no review on $SHA after 15 min"
+[ "$(reviewed)" = 0 ] && echo "no review on $SHA after 15 min"
 gh pr view <n> --json reviews --jq '.reviews[-1].body'
 gh api repos/<owner>/<repo>/pulls/<n>/comments --jq '.[]|{id,path,line,body}'
 ```
+
+The short per-listen timeout matters. A review that lands between the check and the attach is missed, and the timeout caps that miss at 5 min rather than the whole budget.
+
+**Older gh (`gh event` → `unknown command`), GHES/GHE.com, or an account not on the Event Streams waitlist (`Event subscriptions are not enabled for this account`): poll.** 30 attempts of 30s:
+
+```sh
+for _ in $(seq 1 30); do [ "$(reviewed)" != 0 ] && break; sleep 30; done
+```
+
+For CI, `gh pr checks <n> --watch` already blocks until every check settles. Don't build a loop on `check_suite` events for that: each suite fires its own event, so you'd re-implement `--watch`.
 
 **A red check is a claim too.** Before debugging it, confirm the failure is yours: read the failing job and check whether the failing tests touch files in your diff. Suites that stand up databases, seed fixtures or drive browsers fail for environmental reasons, and a project's AGENTS.md often names its known flakes. Rerun the failed jobs first:
 
