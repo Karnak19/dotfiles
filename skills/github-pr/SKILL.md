@@ -1,11 +1,21 @@
 ---
 name: github-pr
-description: Open a pull request on GitHub and drive the review loop to green. Use when opening a PR, pushing a branch for review, asking what the review bot says, answering review comments, fixing findings from an AI review, or creating a project's `pr` skill (per-repo settings). Covers screenshots, hosting them on the pr-media branch so GitHub renders them, waiting for the review bot, replying to its comments, and pushing fixes that trigger a re-review. GitHub only — GitLab and Azure PRs need their own skills.
+description: Open a pull request on GitHub and drive the review loop to green. The entry point for every PR, in every repo - a project's `pr` skill is only its settings, read by this one. Use when opening a PR, pushing a branch for review, asking what the review bot says, answering review comments, fixing findings from an AI review, or creating a project's `pr` skill (per-repo settings). Covers screenshots, hosting them on the pr-media branch so GitHub renders them, waiting for the review bot, replying to its comments, and pushing fixes that trigger a re-review. GitHub only — GitLab and Azure PRs need their own skills.
 ---
 
 # GitHub PR handling
 
-The generic, GitHub-scoped skill. **Per-repo settings live in the project's own `pr` skill** (`.claude/skills/pr/` or `.agents/skills/pr/`) — when a project has one, load it first and use its settings wherever they differ from the defaults below. For team projects, **vendor this skill into the repo** (`.claude/skills/github-pr/`) — teammates can't be expected to have a machine-local copy. GitHub only: `main` is protected by a ruleset — PR required, squash-only, no force-push. Everything lands through a PR.
+The generic, GitHub-scoped skill, and **the only entry point for PRs**. Three skills work together:
+
+- **`github-pr`** (this one): the procedure. Always start here, whatever the repo.
+- **`pr`**: the project's per-repo settings (frontend, review bot, branch names, merge gate…). It lives in the repo at `.claude/skills/pr/SKILL.md` (or `.agents/skills/pr/SKILL.md`) and is marked `disable-model-invocation: true`, so the agent never loads it on its own: this skill reads it.
+- **the review bot's skill** (e.g. `fouine`) when the project has one: how to talk to the bot.
+
+**First step, every time: read the project's `pr` skill as a file** (`.claude/skills/pr/SKILL.md`, else `.agents/skills/pr/SKILL.md`, from the repo root) — not through the Skill tool, which can resolve the name `pr` to an unrelated global skill. Its settings win wherever they differ from the defaults below. No such file? Use the defaults, and if the repo deviates from them, create one (see Settings).
+
+There is **never a global `pr` skill** in `~/.claude/skills/` or `~/.agents/skills/`: per-repo settings belong in their repo. If you find one, it's a leftover — tell the author.
+
+For team projects, **vendor this skill into the repo** (`.claude/skills/github-pr/`) — teammates can't be expected to have a machine-local copy. GitHub only: `main` is protected by a ruleset — PR required, squash-only, no force-push. Everything lands through a PR.
 
 ## Settings
 
