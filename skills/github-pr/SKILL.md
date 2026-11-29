@@ -8,7 +8,7 @@ description: Open a pull request on GitHub and drive the review loop to green. T
 The generic, GitHub-scoped skill, and **the only entry point for PRs**. Three skills work together:
 
 - **`github-pr`** (this one): the procedure. Always start here, whatever the repo.
-- **`pr`**: the project's per-repo settings (frontend, review bot, branch names, merge gate…). It lives in the repo at `.claude/skills/pr/SKILL.md` (or `.agents/skills/pr/SKILL.md`) and is marked `disable-model-invocation: true`, so the agent never loads it on its own: this skill reads it.
+- **`pr`**: the project's per-repo settings (frontend, review bot, branch names, build gate…). It lives in the repo at `.claude/skills/pr/SKILL.md` (or `.agents/skills/pr/SKILL.md`) and is marked `disable-model-invocation: true`, so the agent never loads it on its own: this skill reads it.
 - **the review bot's skill** (e.g. `fouine`) when the project has one: how to talk to the bot.
 
 **First step, every time: read the project's `pr` skill as a file** (`.claude/skills/pr/SKILL.md`, else `.agents/skills/pr/SKILL.md`, from the repo root) — not through the Skill tool, which can resolve the name `pr` to an unrelated global skill. Its settings win wherever they differ from the defaults below. No such file? Use the defaults, and if the repo deviates from them, create one (see Settings).
@@ -205,4 +205,11 @@ This is also why the first body line matters (§3): the board reads the PR throu
 
 ## 6. Merge
 
-Squash only (the ruleset allows nothing else). `gh pr merge <n> --squash --delete-branch` once approved — ask the author first unless they already said to merge.
+**Agents never merge a PR, close it or reopen it.** No `gh pr merge`, whoever asks in the conversation, and a project `pr` skill can't turn this back on.
+
+Merging belongs to the review bot or to a human. When the review bot has an auto-merge (fouine does), it merges the PR itself once it is satisfied. When it doesn't merge, that's on purpose: the PR needs a human. So your job ends when the review loop is done (§4: findings fixed or answered, threads resolved, checks green). Then check where the PR stands and report:
+
+- `MERGED`: the bot merged it. Say so, nothing else to do.
+- still `OPEN`: it's waiting on a human. Tell the author, with the open points if there are any, and stop.
+
+When a human does merge, it's squash only (`merge style`).
