@@ -107,7 +107,7 @@
       "orchestrator": {
         "model": [
           {
-            "id": "console-z-ai/glm-5.3",
+            "id": "console-z-ai/glm-5.4",
             "variant": "max"
           },
           {
@@ -134,7 +134,7 @@
             "variant": "xhigh"
           },
           {
-            "id": "console-z-ai/glm-5.3",
+            "id": "console-z-ai/glm-5.4",
             "variant": "max"
           },
           {
@@ -158,7 +158,7 @@
             "variant": "high"
           },
           {
-            "id": "console-z-ai/glm-5.3",
+            "id": "console-z-ai/glm-5.4",
             "variant": "high"
           }
         ],
@@ -194,7 +194,7 @@
             "variant": "xhigh"
           },
           {
-            "id": "console-z-ai/glm-5.3",
+            "id": "console-z-ai/glm-5.4",
             "variant": "high"
           }
         ],
