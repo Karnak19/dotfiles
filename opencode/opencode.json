@@ -23,13 +23,43 @@
         "headers": {
           "Authorization": "Bearer {file:~/.config/opencode/secrets/rustrak-token.env}"
         }
+      },
+      "openseo": {
+        "type": "remote",
+        "url": "https://openseo.big-server.basile.vernouillet.dev/mcp",
+        "headers": {
+          "Authorization": "Bearer {file:~/.config/opencode/secrets/openseo-token.env}"
+        }
+      },
+      "browse": {
+        "type": "local",
+        "command": [
+          "/Users/basilevernouillet/.local/bin/browse",
+          "mcp"
+        ],
+        "cwd": "/Users/basilevernouillet",
+        "pool": true,
+        "environment": {
+          "OPENCODE_BROWSER_RUNTIME": "auto-update"
+        }
+      },
+      "nightmail": {
+        "type": "remote",
+        "url": "https://nightmail.dev/mcp"
       }
+    },
+    "solidcraft": {
+      "command": [
+        "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli",
+        "mcp"
+      ],
+      "enabled": true,
+      "type": "local"
     }
   },
   "plugins": [
     "oh-my-opencode-slim",
-    "file:///Users/basilevernouillet/.config/opencode/plugins/session-dashboard",
-    "github:Karnak19/opencode-mac-notify"
+    "opencode-idle-compaction"
   ],
   "agent": {
     "explore": {
